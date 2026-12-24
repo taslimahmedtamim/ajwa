@@ -1,26 +1,45 @@
 @import "tailwindcss";
-
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #203b40;
+  --blue: #337480;
+  --teal: #62b7ae;
+  --pale: #f5f9f8;
+  --brand: #337480;
+  --brand-dark: #285e67;
+  --brand-soft: #eaf3f2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+a { text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+
+@keyframes ajwa-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@keyframes ajwa-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.animate-ajwa-float {
+  animation: ajwa-float 5s ease-in-out infinite;
+}
+
+.animate-ajwa-float-delayed {
+  animation: ajwa-float 5s ease-in-out 1.2s infinite;
+}
+
+.animate-ajwa-orbit {
+  animation: ajwa-orbit 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

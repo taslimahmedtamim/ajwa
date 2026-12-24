@@ -1,0 +1,4 @@
+import PublicNav from "@/components/PublicNav";
+export default function ReportsPage() {
+  return <div><PublicNav /><main className="mx-auto max-w-xl px-5 py-16"><div className="rounded-2xl border border-[#e3eceb] bg-white p-8 shadow-sm"><h1 className="text-3xl font-bold text-[#203b40]">Patient Report Lookup</h1><p className="mt-3 text-sm text-slate-500">Verify your identity to access released reports.</p><form className="mt-8 grid gap-4"><label className="text-sm font-bold">Patient ID / Lab ID<input className="mt-2 w-full rounded-lg border px-4 py-3" name="patientId" required /></label><label className="text-sm font-bold">Phone number<input className="mt-2 w-full rounded-lg border px-4 py-3" name="phone" required /></label><button className="rounded-lg bg-[#337480] px-5 py-3 font-bold text-white hover:bg-[#285e67]">Verify and Find Reports</button></form></div></main></div>;
+}

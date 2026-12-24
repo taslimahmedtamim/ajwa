@@ -1,0 +1,382 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  RECEPTIONIST
+  LAB_STAFF
+  REPORT_MANAGER
+  ACCOUNTANT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+enum ReportStatus {
+  SAMPLE_COLLECTION_PENDING
+  SAMPLE_COLLECTED
+  PROCESSING
+  REPORT_PENDING
+  REPORT_READY
+  REPORT_DELIVERED
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        RoleName     @unique
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime     @default(now())
+}
+
+model Permission {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  roles     Role[]
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  active       Boolean        @default(true)
+  roleId       String
+  role         Role           @relation(fields: [roleId], references: [id])
+  orders       TestOrder[]
+  payments     Payment[]
+  reports      LabReport[]    @relation("ReportVerifiedBy")
+  expenses     Expense[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([email])
+}
+
+model CenterSettings {
+  id              String   @id @default("default")
+  centerName      String   @default("Ajwa Diagnostic Center")
+  logoUrl         String?
+  address         String   @default("")
+  phone           String   @default("")
+  email           String   @default("")
+  website         String   @default("")
+  openingHours    String   @default("Sat-Thu: 8:00 AM - 9:00 PM")
+  invoiceFooter   String   @default("")
+  reportFooter    String   @default("")
+  currency        String   @default("BDT")
+  timezone        String   @default("Asia/Dhaka")
+  invoicePrefix   String   @default("INV")
+  patientPrefix   String   @default("ADC")
+  orderPrefix     String   @default("LAB")
+  updatedAt       DateTime @updatedAt
+}
+
+model Patient {
+  id              String      @id @default(cuid())
+  patientId       String      @unique
+  name            String
+  dateOfBirth     DateTime?
+  gender          Gender
+  phone           String
+  alternatePhone  String?
+  address         String
+  email           String?
+  emergencyContact String?
+  notes           String?
+  orders          TestOrder[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([patientId])
+  @@index([phone])
+  @@index([name])
+}
+
+model Doctor {
+  id          String   @id @default(cuid())
+  name        String
+  photoUrl    String?
+  qualification String
+  specialty   String
+  schedule    String
+  consultationInfo String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TestCategory {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String?
+  tests       LabTest[]
+  createdAt   DateTime  @default(now())
+}
+
+model LabTest {
+  id                   String          @id @default(cuid())
+  name                 String
+  code                 String          @unique
+  categoryId           String
+  category             TestCategory    @relation(fields: [categoryId], references: [id])
+  price                Decimal         @db.Decimal(12, 2)
+  sampleType           String
+  preparation          String?
+  turnaroundHours      Int             @default(24)
+  description          String?
+  available            Boolean         @default(true)
+  orderItems           TestOrderItem[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([code])
+  @@index([name])
+  @@index([categoryId])
+}
+
+model TestOrder {
+  id            String          @id @default(cuid())
+  orderId       String          @unique
+  patientId     String
+  patient       Patient         @relation(fields: [patientId], references: [id])
+  status        OrderStatus     @default(PENDING)
+  registeredById String
+  registeredBy  User            @relation(fields: [registeredById], references: [id])
+  subtotal      Decimal         @db.Decimal(12, 2)
+  discount      Decimal         @db.Decimal(12, 2) @default(0)
+  additional    Decimal         @db.Decimal(12, 2) @default(0)
+  netPayable    Decimal         @db.Decimal(12, 2)
+  paidAmount    Decimal         @db.Decimal(12, 2) @default(0)
+  dueAmount     Decimal         @db.Decimal(12, 2)
+  paymentStatus PaymentStatus   @default(UNPAID)
+  items         TestOrderItem[]
+  invoice       Invoice?
+  payments      Payment[]
+  discounts     Discount[]
+  reports       LabReport[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([orderId])
+  @@index([patientId])
+  @@index([createdAt])
+}
+
+model TestOrderItem {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      TestOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  testId     String
+  test       LabTest      @relation(fields: [testId], references: [id])
+  testName   String
+  testCode   String
+  unitPrice  Decimal      @db.Decimal(12, 2)
+  quantity   Int          @default(1)
+  status     ReportStatus @default(SAMPLE_COLLECTION_PENDING)
+  sample     Sample?
+  report     LabReport?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  orderId       String        @unique
+  order         TestOrder     @relation(fields: [orderId], references: [id])
+  subtotal      Decimal       @db.Decimal(12, 2)
+  discount      Decimal       @db.Decimal(12, 2)
+  additional    Decimal       @db.Decimal(12, 2)
+  netPayable    Decimal       @db.Decimal(12, 2)
+  paidAmount    Decimal       @db.Decimal(12, 2)
+  dueAmount     Decimal       @db.Decimal(12, 2)
+  status        PaymentStatus @default(UNPAID)
+  items         InvoiceItem[]
+  createdAt     DateTime      @default(now())
+}
+
+model InvoiceItem {
+  id           String  @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  testName     String
+  testCode     String
+  unitPrice    Decimal @db.Decimal(12, 2)
+  quantity     Int
+  lineTotal    Decimal @db.Decimal(12, 2)
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String
+  order         TestOrder     @relation(fields: [orderId], references: [id])
+  amount        Decimal       @db.Decimal(12, 2)
+  method        PaymentMethod
+  reference     String?
+  receivedById  String
+  receivedBy    User          @relation(fields: [receivedById], references: [id])
+  createdAt     DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model Discount {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       TestOrder @relation(fields: [orderId], references: [id])
+  amount      Decimal  @db.Decimal(12, 2)
+  reason      String
+  approvedById String?
+  appliedById String
+  createdAt   DateTime @default(now())
+}
+
+model Sample {
+  id          String        @id @default(cuid())
+  orderItemId String        @unique
+  orderItem   TestOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  collectedAt DateTime?
+  receivedAt  DateTime?
+  collectedById String?
+  notes       String?
+}
+
+model LabReport {
+  id             String        @id @default(cuid())
+  orderId        String
+  order          TestOrder     @relation(fields: [orderId], references: [id])
+  orderItemId    String        @unique
+  orderItem      TestOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  filePath       String?
+  fileName       String?
+  status         ReportStatus  @default(REPORT_PENDING)
+  processingAt   DateTime?
+  readyAt        DateTime?
+  deliveredAt    DateTime?
+  expectedAt     DateTime?
+  verifiedById   String?
+  verifiedBy     User?         @relation("ReportVerifiedBy", fields: [verifiedById], references: [id])
+  internalNotes  String?
+  statusHistory  ReportStatusHistory[]
+  delivery       ReportDelivery?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status])
+  @@index([orderId])
+}
+
+model ReportStatusHistory {
+  id        String       @id @default(cuid())
+  reportId  String
+  report    LabReport    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  status    ReportStatus
+  note      String?
+  changedById String?
+  createdAt DateTime     @default(now())
+}
+
+model ReportDelivery {
+  id             String    @id @default(cuid())
+  reportId       String    @unique
+  report         LabReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  method         String
+  recipientName  String?
+  relationship   String?
+  remarks        String?
+  deliveredById  String?
+  deliveredAt    DateTime  @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  title       String
+  category    String
+  amount      Decimal  @db.Decimal(12, 2)
+  date        DateTime @default(now())
+  paymentMethod PaymentMethod
+  description String?
+  addedById   String
+  addedBy     User     @relation(fields: [addedById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([date])
+  @@index([category])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  type      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
