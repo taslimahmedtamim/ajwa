@@ -10,16 +10,16 @@ Next.js diagnostic center management application with PostgreSQL and Prisma.
 
 ### Database-free interactive demo
 
-Start the app with `DEMO_MODE=true` to use sample patients, tests, orders, reports, doctors, and expenses without PostgreSQL. Demo changes stay in memory and reset when the development server restarts. Use `admin@ajwa.test` / `Admin@123` to sign in.
+Development defaults to demo mode, using sample patients, tests, orders, reports, doctors, and expenses without PostgreSQL. Demo changes stay in memory and reset when the development server restarts. Use `admin@ajwa.test` / `Admin@123` to sign in.
 
-In PowerShell:
+To explicitly enable demo mode in PowerShell:
 
 ```powershell
 $env:DEMO_MODE = "true"
 npm run dev
 ```
 
-For the database-backed setup, configure `DATABASE_URL` in `.env`, apply the schema with `npm run db:migrate`, and load the demo account and catalog with `npm run db:seed`.
+For a database-backed development setup, set `DEMO_MODE=false` in `.env`, configure `DATABASE_URL`, apply the schema with `npm run db:migrate`, and load the demo account and catalog with `npm run db:seed`.
 
 ## Demo admin login
 
