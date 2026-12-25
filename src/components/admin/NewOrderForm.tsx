@@ -37,8 +37,10 @@ export default function NewOrderForm({
     () => tests.filter((test) => selectedIds.includes(test.id)).reduce((sum, test) => sum + test.price, 0),
     [selectedIds, tests],
   );
-  const netPayable = Math.max(0, subtotal - discount);
-  const due = Math.max(0, netPayable - paid);
+  const discountApplied = Math.min(discount, subtotal);
+  const netPayable = Math.max(0, subtotal - discountApplied);
+  const paidApplied = Math.min(paid, netPayable);
+  const due = Math.max(0, netPayable - paidApplied);
 
   return (
     <form action={action} className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -93,7 +95,7 @@ export default function NewOrderForm({
         <h2 className="text-lg font-bold text-[#203b40]">Billing</h2>
         <label className="mt-4 block text-sm font-medium text-slate-700">
           Discount (BDT)
-          <input name="discount" type="number" min="0" max={subtotal} step="0.01" value={discount} onChange={(event) => setDiscount(Math.max(0, Number(event.target.value) || 0))} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          <input name="discount" type="number" min="0" max={subtotal} step="0.01" value={discountApplied} onChange={(event) => setDiscount(Math.max(0, Number(event.target.value) || 0))} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
         </label>
         <label className="mt-4 block text-sm font-medium text-slate-700">
           Discount reason
@@ -101,7 +103,7 @@ export default function NewOrderForm({
         </label>
         <label className="mt-4 block text-sm font-medium text-slate-700">
           Initial payment (BDT)
-          <input name="paid" type="number" min="0" max={netPayable} step="0.01" value={paid} onChange={(event) => setPaid(Math.max(0, Number(event.target.value) || 0))} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          <input name="paid" type="number" min="0" max={netPayable} step="0.01" value={paidApplied} onChange={(event) => setPaid(Math.max(0, Number(event.target.value) || 0))} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
         </label>
         <label className="mt-4 block text-sm font-medium text-slate-700">
           Payment method
@@ -111,13 +113,13 @@ export default function NewOrderForm({
         </label>
         <div className="mt-5 space-y-2 border-t border-[#e3eceb] pt-4 text-sm">
           <p className="flex justify-between text-slate-600"><span>Subtotal</span><strong>৳ {subtotal.toLocaleString()}</strong></p>
-          <p className="flex justify-between text-slate-600"><span>Discount</span><strong>− ৳ {discount.toLocaleString()}</strong></p>
-          <p className="flex justify-between text-slate-600"><span>Paid now</span><strong>৳ {paid.toLocaleString()}</strong></p>
+          <p className="flex justify-between text-slate-600"><span>Discount</span><strong>− ৳ {discountApplied.toLocaleString()}</strong></p>
+          <p className="flex justify-between text-slate-600"><span>Paid now</span><strong>৳ {paidApplied.toLocaleString()}</strong></p>
           <p className="flex justify-between border-t border-[#e3eceb] pt-3 font-bold text-[#203b40]"><span>Due</span><strong>৳ {due.toLocaleString()}</strong></p>
         </div>
         <p className="mt-4 text-xs leading-5 text-slate-500">Test prices come from the current catalog. Invoice totals and payments are saved together.</p>
         {state.error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
-        <button disabled={!patients.length || !tests.length || pending} className="mt-5 w-full rounded-lg bg-[#337480] px-4 py-3 font-bold text-white hover:bg-[#285e67] disabled:cursor-not-allowed disabled:opacity-50">
+        <button disabled={!patients.length || !tests.length || !selectedIds.length || pending} className="mt-5 w-full rounded-lg bg-[#337480] px-4 py-3 font-bold text-white hover:bg-[#285e67] disabled:cursor-not-allowed disabled:opacity-50">
           {pending ? "Creating order..." : "Create Order & Invoice"}
         </button>
       </aside>

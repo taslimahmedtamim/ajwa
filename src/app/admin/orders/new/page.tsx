@@ -1,12 +1,18 @@
-import type { Prisma } from "@prisma/client";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getDemoState } from "@/lib/demo-store";
+import { isDemoMode } from "@/lib/demo-mode";
 import NewOrderForm from "@/components/admin/NewOrderForm";
 
 export const instant = false;
 
-type PatientRecord = Pick<Prisma.Patient, "id" | "patientId" | "name" | "phone">;
-type TestRecord = Pick<Prisma.LabTest, "id" | "name" | "code" | "sampleType" | "price"> & {
+type PatientRecord = { id: string; patientId: string; name: string; phone: string };
+type TestRecord = {
+  id: string;
+  name: string;
+  code: string;
+  sampleType: string;
+  price: number;
   category: { name: string };
 };
 
@@ -14,27 +20,37 @@ export default async function NewOrderPage() {
   await connection();
   let patients: PatientRecord[] = [];
   let tests: TestRecord[] = [];
-  try {
-    [patients, tests] = await Promise.all([
-      prisma.patient.findMany({
-        select: { id: true, patientId: true, name: true, phone: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.labTest.findMany({
-        where: { available: true },
-        select: {
-          id: true,
-          name: true,
-          code: true,
-          sampleType: true,
-          price: true,
-          category: { select: { name: true } },
-        },
-        orderBy: { name: "asc" },
-      }),
-    ]);
-  } catch (error) {
-    console.error("Could not load order form data", error);
+  if (isDemoMode()) {
+    const demo = getDemoState();
+    patients = demo.patients;
+    tests = demo.tests
+      .filter((test) => test.available)
+      .map((test) => ({ ...test, price: Number(test.price) }));
+  } else {
+    try {
+      const [patientRows, testRows] = await Promise.all([
+        prisma.patient.findMany({
+          select: { id: true, patientId: true, name: true, phone: true },
+          orderBy: { name: "asc" },
+        }),
+        prisma.labTest.findMany({
+          where: { available: true },
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            sampleType: true,
+            price: true,
+            category: { select: { name: true } },
+          },
+          orderBy: { name: "asc" },
+        }),
+      ]);
+      patients = patientRows;
+      tests = testRows.map((test) => ({ ...test, price: Number(test.price) }));
+    } catch (error) {
+      console.error("Could not load order form data", error);
+    }
   }
 
   return (
@@ -49,7 +65,7 @@ export default async function NewOrderPage() {
           code: test.code,
           sampleType: test.sampleType,
           categoryName: test.category.name,
-          price: Number(test.price),
+          price: test.price,
         }))}
       />
     </div>

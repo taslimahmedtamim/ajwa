@@ -3,6 +3,8 @@ import PublicNav from "@/components/PublicNav";
 import { connection } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getDemoState } from "@/lib/demo-store";
+import { isDemoMode } from "@/lib/demo-mode";
 import { Activity, ArrowRight, Clock3, HeartPulse, Microscope, ScanLine, ShieldCheck, Stethoscope, TestTube2 } from "lucide-react";
 
 const services = [
@@ -14,18 +16,34 @@ const services = [
 
 export const instant = false;
 
+type PopularTest = {
+  id: string;
+  name: string;
+  code: string;
+  sampleType: string;
+  price: number | Prisma.Decimal;
+  category: { name: string };
+};
+
 export default async function Home() {
   await connection();
-  let popularTests: Prisma.LabTestGetPayload<{ include: { category: true } }>[] = [];
-  try {
-    popularTests = await prisma.labTest.findMany({
-      where: { available: true },
-      include: { category: true },
-      orderBy: { name: "asc" },
-      take: 20,
-    });
-  } catch (error) {
-    console.error("Could not load homepage test information", error);
+  let popularTests: PopularTest[] = [];
+  if (isDemoMode()) {
+    popularTests = getDemoState().tests
+      .filter((test) => test.available)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 20);
+  } else {
+    try {
+      popularTests = await prisma.labTest.findMany({
+        where: { available: true },
+        include: { category: true },
+        orderBy: { name: "asc" },
+        take: 20,
+      });
+    } catch (error) {
+      console.error("Could not load homepage test information", error);
+    }
   }
 
   return (

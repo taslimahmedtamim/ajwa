@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import PublicNav from "@/components/PublicNav";
 import { prisma } from "@/lib/prisma";
+import { getDemoState } from "@/lib/demo-store";
+import { isDemoMode } from "@/lib/demo-mode";
 import { connection } from "next/server";
 
 export const instant = false;
@@ -9,14 +11,18 @@ export const instant = false;
 export default async function TestsPage() {
   await connection();
   let tests: any[] = [];
-  try {
-    tests = await prisma.labTest.findMany({
-      where: { available: true },
-      include: { category: true },
-      orderBy: { name: "asc" },
-    });
-  } catch (error) {
-    console.error("Could not load test catalog", error);
+  if (isDemoMode()) {
+    tests = getDemoState().tests.filter((test) => test.available);
+  } else {
+    try {
+      tests = await prisma.labTest.findMany({
+        where: { available: true },
+        include: { category: true },
+        orderBy: { name: "asc" },
+      });
+    } catch (error) {
+      console.error("Could not load test catalog", error);
+    }
   }
 
   return (

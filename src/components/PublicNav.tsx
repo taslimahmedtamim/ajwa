@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Phone } from "lucide-react";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export default function PublicNav() {
   return (
@@ -26,6 +27,7 @@ export default function PublicNav() {
           <a href="tel:+8801700000000" className="hidden items-center gap-2 rounded-full border border-[#d4e0df] px-4 py-3 text-sm font-bold text-[#285e67] transition hover:border-[#337480] sm:flex">
             <Phone size={17} /> Call Us
           </a>
+          {isDemoMode() && <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">DEMO · temporary data</span>}
         </div>
       </div>
     </header>

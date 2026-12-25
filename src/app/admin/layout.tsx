@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getSession } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
 import { LayoutDashboard, Users, ClipboardPlus, ReceiptText, Microscope, BadgeDollarSign, PackagePlus, Settings, Bell, LogOut } from "lucide-react";
 
 export const instant = false;
@@ -33,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#e3eceb] bg-white px-5 lg:px-8">
           <div><p className="text-xs text-[#67939a]">Ajwa Diagnostic Center</p><strong className="text-[#285e67]">Admin Dashboard</strong></div>
-          <div className="flex items-center gap-4"><Bell size={19} className="text-[#67939a]" /><div className="grid h-9 w-9 place-items-center rounded-full bg-[#337480] text-sm font-bold text-white">{session.name.slice(0, 1)}</div></div>
+          <div className="flex items-center gap-4">{isDemoMode() && <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">DEMO · changes reset on restart</span>}<Bell size={19} className="text-[#67939a]" /><div className="grid h-9 w-9 place-items-center rounded-full bg-[#337480] text-sm font-bold text-white">{session.name.slice(0, 1)}</div></div>
         </header>
         <main className="p-5 lg:p-8">{children}</main>
       </div>
